@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sprite Generation Debug</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            background: #2c3e50;
+            overflow: hidden;
+            font-family: Arial, sans-serif;
+        }
+        #debug-info {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            color: white;
+            background: rgba(0, 0, 0, 0.8);
+            padding: 10px;
+            border-radius: 5px;
+            z-index: 1000;
+            font-size: 12px;
+            line-height: 1.4;
+            max-width: 300px;
+        }
+    </style>
+</head>
+<body>
+    <div id="debug-info">
+        <div>Sprite Generation Debug:</div>
+        <div id="status">Loading...</div>
+    </div>
+    
+    <script type="importmap">
+    {
+        "imports": {
+            "phaser": "https://cdn.jsdelivr.net/npm/phaser@3.80.0/dist/phaser.esm.js"
+        }
+    }
+    </script>
+    
+    <script type="module">
+        import * as Phaser from 'phaser';
+        
+        function log(message) {
+            const status = document.getElementById('status');
+            status.innerHTML += '<br>' + message;
+            console.log(message);
+        }
+        
+        class SpriteTestScene extends Phaser.Scene {
+            constructor() {
+                super({ key: 'SpriteTestScene' });
+            }
+            
+            create() {
+                log('Scene created');
+                
+                try {
+                    // Test 1: Create the exact same sprite generation as our game
+                    log('Creating player sprite...');
+                    this.createPlayerSprite();
+                    
+                    // Test 2: Create a player using the generated texture
+                    log('Adding player sprite to scene...');
+                    const player = this.add.sprite(400, 300, 'player');
+                    player.setOrigin(0.5);
+                    player.setDepth(10);
+                    
+                    log('Player sprite created successfully');
+                    
+                    // Test 3: Create terrain rectangle
+                    log('Creating terrain...');
+                    const terrain = this.add.rectangle(256, 256, 512, 512, 0x228B22);
+                    log('Terrain created');
+                    
+                    // Test 4: Camera setup
+                    log('Setting up camera...');
+                    this.cameras.main.setBounds(-1000, -1000, 2000, 2000);
+                    this.cameras.main.startFollow(player);
+                    this.cameras.main.setZoom(1);
+                    log('Camera configured');
+                    
+                    log('✅ All tests completed - if you see green terrain and a humanoid character, sprite generation works!');
+                    
+                } catch (error) {
+                    log('❌ Error: ' + error.message);
+                    console.error('Full error:', error);
+                }
+            }
+            
+            createPlayerSprite() {
+                // Exact copy of our SpriteCreator code
+                const graphics = this.add.graphics();
+                
+                // Body (blue shirt)
+                graphics.fillStyle(0x3498db);
+                graphics.fillRect(12, 16, 8, 12);
+                
+                // Head (skin tone)
+                graphics.fillStyle(0xfdbcb4);
+                graphics.fillCircle(16, 12, 6);
+                
+                // Hair (brown)
+                graphics.fillStyle(0x8b4513);
+                graphics.fillCircle(16, 10, 5);
+                
+                // Eyes (black dots)
+                graphics.fillStyle(0x000000);
+                graphics.fillCircle(14, 11, 1);
+                graphics.fillCircle(18, 11, 1);
+                
+                // Arms (skin tone)
+                graphics.fillStyle(0xfdbcb4);
+                graphics.fillRect(8, 18, 3, 8);
+                graphics.fillRect(21, 18, 3, 8);
+                
+                // Legs (blue pants)
+                graphics.fillStyle(0x2c3e50);
+                graphics.fillRect(13, 28, 3, 4);
+                graphics.fillRect(16, 28, 3, 4);
+                
+                graphics.generateTexture('player', 32, 32);
+                graphics.destroy();
+                
+                log('Player texture generated');
+            }
+        }
+        
+        const config = {
+            type: Phaser.AUTO,
+            width: window.innerWidth,
+            height: window.innerHeight,
+            backgroundColor: '#2c3e50',
+            scene: SpriteTestScene,
+            scale: {
+                mode: Phaser.Scale.RESIZE,
+                autoCenter: Phaser.Scale.CENTER_BOTH
+            }
+        };
+        
+        try {
+            const game = new Phaser.Game(config);
+            log('Phaser game initialized');
+        } catch (error) {
+            log('❌ Failed to create game: ' + error.message);
+        }
+    </script>
+</body>
+</html>

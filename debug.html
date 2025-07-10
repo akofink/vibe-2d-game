@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vibe 2D Game - Debug</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            background: #2c3e50;
+            overflow: hidden;
+            font-family: Arial, sans-serif;
+        }
+        #debug-info {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            color: white;
+            background: rgba(0, 0, 0, 0.8);
+            padding: 10px;
+            border-radius: 5px;
+            z-index: 1000;
+            font-size: 12px;
+            line-height: 1.4;
+        }
+        .controls {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            color: white;
+            text-align: right;
+            font-size: 14px;
+            z-index: 1000;
+            background: rgba(0, 0, 0, 0.7);
+            padding: 10px;
+            border-radius: 5px;
+        }
+    </style>
+</head>
+<body>
+    <div id="debug-info">
+        <div>Debug Info:</div>
+        <div id="phaser-status">Loading Phaser...</div>
+        <div id="scene-status">Scene: Not started</div>
+        <div id="chunks-status">Chunks: 0</div>
+        <div id="sprites-status">Sprites: 0</div>
+        <div id="player-status">Player: Not created</div>
+    </div>
+    
+    <div class="controls">
+        <p>Use WASD or Arrow Keys to move<br>Space to interact with NPCs</p>
+    </div>
+    
+    <script type="importmap">
+    {
+        "imports": {
+            "phaser": "https://cdn.jsdelivr.net/npm/phaser@3.80.0/dist/phaser.esm.js"
+        }
+    }
+    </script>
+    
+    <script type="module">
+        // Debug version with logging
+        import * as Phaser from 'phaser';
+        
+        // Update debug info
+        function updateDebug(key, value) {
+            const element = document.getElementById(key);
+            if (element) element.textContent = value;
+        }
+        
+        updateDebug('phaser-status', 'Phaser loaded successfully');
+        
+        class DebugGameScene extends Phaser.Scene {
+            constructor() {
+                super({ key: 'DebugGameScene' });
+                updateDebug('scene-status', 'Scene: Constructor called');
+            }
+            
+            create() {
+                updateDebug('scene-status', 'Scene: Create() called');
+                
+                // Create a simple test rectangle
+                const testRect = this.add.rectangle(400, 300, 100, 100, 0x00ff00);
+                updateDebug('sprites-status', 'Test rectangle created');
+                
+                // Create a simple player sprite (without texture)
+                const graphics = this.add.graphics();
+                graphics.fillStyle(0xff0000);
+                graphics.fillCircle(0, 0, 20);
+                graphics.generateTexture('test-player', 40, 40);
+                graphics.destroy();
+                
+                const player = this.add.sprite(400, 300, 'test-player');
+                updateDebug('player-status', 'Player: Created with red circle');
+                
+                // Set up camera
+                this.cameras.main.setBounds(-1000, -1000, 2000, 2000);
+                updateDebug('scene-status', 'Scene: Camera configured');
+                
+                console.log('Debug scene created successfully');
+                console.log('Test rectangle:', testRect);
+                console.log('Player sprite:', player);
+            }
+        }
+        
+        const config = {
+            type: Phaser.AUTO,
+            width: window.innerWidth,
+            height: window.innerHeight,
+            backgroundColor: '#2c3e50',
+            scene: DebugGameScene,
+            scale: {
+                mode: Phaser.Scale.RESIZE,
+                autoCenter: Phaser.Scale.CENTER_BOTH
+            }
+        };
+        
+        try {
+            const game = new Phaser.Game(config);
+            updateDebug('scene-status', 'Scene: Game instance created');
+            console.log('Phaser game created:', game);
+            
+            // Window resize handler
+            window.addEventListener('resize', () => {
+                game.scale.resize(window.innerWidth, window.innerHeight);
+            });
+            
+        } catch (error) {
+            updateDebug('scene-status', 'Scene: ERROR - ' + error.message);
+            console.error('Game creation failed:', error);
+        }
+    </script>
+</body>
+</html>
