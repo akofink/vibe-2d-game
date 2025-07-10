@@ -1,4 +1,292 @@
-// Terrain and biome generation
+// Item system
+class ItemSystem {
+    constructor(scene) {
+        this.scene = scene;
+        this.inventory = [];
+        this.maxInventory = 20;
+        this.items = {
+            gem: { name: 'Gem', color: 0xFF1493, value: 10, effect: 'speed', rarity: 'common' },
+            coin: { name: 'Coin', color: 0xFFD700, value: 5, effect: 'none', rarity: 'common' },
+            crystal: { name: 'Crystal', color: 0x9400D3, value: 50, effect: 'vision', rarity: 'rare' },
+            star: { name: 'Star Fragment', color: 0xFFFFFF, value: 100, effect: 'magnetism', rarity: 'legendary' }
+        };
+        this.activeEffects = new Map();
+    }
+
+    generateItems(chunk) {
+        const itemCount = Math.floor(Math.random() * 4) + 1;
+        chunk.items = [];
+        
+        for (let i = 0; i < itemCount; i++) {
+            const itemTypes = Object.keys(this.items);
+            let itemType;
+            
+            // Rarity-based selection
+            const rarityRoll = Math.random();
+            if (rarityRoll < 0.02) itemType = 'star';
+            else if (rarityRoll < 0.1) itemType = 'crystal';
+            else if (rarityRoll < 0.4) itemType = 'gem';
+            else itemType = 'coin';
+            
+            chunk.items.push({
+                type: itemType,
+                x: chunk.x + Math.random() * chunk.size,
+                y: chunk.y + Math.random() * chunk.size,
+                id: `${itemType}_${chunk.x}_${chunk.y}_${i}`
+            });
+        }
+    }
+
+    collectItem(itemType) {
+        if (this.inventory.length >= this.maxInventory) return false;
+        
+        const item = this.items[itemType];
+        this.inventory.push({...item, type: itemType});
+        
+        // Apply effect
+        if (item.effect !== 'none') {
+            this.applyEffect(item.effect, 10000); // 10 second duration
+        }
+        
+        return true;
+    }
+
+    applyEffect(effect, duration) {
+        this.activeEffects.set(effect, Date.now() + duration);
+        
+        switch (effect) {
+            case 'speed':
+                this.scene.playerSpeed = 300;
+                break;
+            case 'vision':
+                this.scene.cameras.main.setZoom(1.8);
+                break;
+            case 'magnetism':
+                this.scene.itemMagnetism = true;
+                break;
+        }
+    }
+
+    updateEffects() {
+        const now = Date.now();
+        const effectsToRemove = [];
+        
+        for (const [effect, endTime] of this.activeEffects) {
+            if (now >= endTime) {
+                effectsToRemove.push(effect);
+                this.removeEffect(effect);
+            }
+        }
+        
+        effectsToRemove.forEach(effect => this.activeEffects.delete(effect));
+    }
+
+    removeEffect(effect) {
+        switch (effect) {
+            case 'speed':
+                this.scene.playerSpeed = 200;
+                break;
+            case 'vision':
+                this.scene.cameras.main.setZoom(1.5);
+                break;
+            case 'magnetism':
+                this.scene.itemMagnetism = false;
+                break;
+        }
+    }
+}
+
+// Day/Night cycle system
+class DayNightCycle {
+    constructor(scene) {
+        this.scene = scene;
+        this.time = 0; // 0-24 hour cycle
+        this.speed = 0.01; // How fast time passes
+        this.currentPhase = 'day';
+    }
+
+    update() {
+        this.time += this.speed;
+        if (this.time >= 24) this.time = 0;
+        
+        const oldPhase = this.currentPhase;
+        
+        if (this.time >= 6 && this.time < 18) {
+            this.currentPhase = 'day';
+        } else if (this.time >= 18 && this.time < 20) {
+            this.currentPhase = 'sunset';
+        } else if (this.time >= 20 || this.time < 6) {
+            this.currentPhase = 'night';
+        } else {
+            this.currentPhase = 'sunrise';
+        }
+        
+        if (oldPhase !== this.currentPhase) {
+            this.updateLighting();
+        }
+    }
+
+    updateLighting() {
+        const camera = this.scene.cameras.main;
+        
+        switch (this.currentPhase) {
+            case 'day':
+                camera.setTint(0xffffff);
+                break;
+            case 'sunset':
+                camera.setTint(0xff8c42);
+                break;
+            case 'night':
+                camera.setTint(0x4a5568);
+                break;
+            case 'sunrise':
+                camera.setTint(0xffeaa7);
+                break;
+        }
+    }
+
+    getTimeString() {
+        const hours = Math.floor(this.time);
+        const minutes = Math.floor((this.time % 1) * 60);
+        return `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}`;
+    }
+}
+
+// Quest system
+class QuestSystem {
+    constructor(scene) {
+        this.scene = scene;
+        this.activeQuests = [];
+        this.completedQuests = [];
+        this.availableQuests = [
+            {
+                id: 'collect_gems',
+                title: 'Gem Collector',
+                description: 'Collect 5 gems',
+                type: 'collect',
+                target: 'gem',
+                amount: 5,
+                current: 0,
+                reward: { type: 'xp', amount: 100 }
+            },
+            {
+                id: 'explore_biomes',
+                title: 'Explorer',
+                description: 'Visit 3 different biomes',
+                type: 'explore',
+                target: ['grass', 'sand', 'water'],
+                visited: [],
+                reward: { type: 'xp', amount: 150 }
+            },
+            {
+                id: 'talk_to_npcs',
+                title: 'Social Butterfly',
+                description: 'Talk to 3 different NPCs',
+                type: 'social',
+                target: 3,
+                current: 0,
+                talkedTo: [],
+                reward: { type: 'xp', amount: 75 }
+            }
+        ];
+    }
+
+    startQuest(questId) {
+        const quest = this.availableQuests.find(q => q.id === questId);
+        if (quest && !this.activeQuests.find(q => q.id === questId)) {
+            this.activeQuests.push({...quest});
+            return true;
+        }
+        return false;
+    }
+
+    updateQuest(type, data) {
+        this.activeQuests.forEach(quest => {
+            if (quest.type === type) {
+                switch (type) {
+                    case 'collect':
+                        if (data === quest.target) {
+                            quest.current++;
+                            if (quest.current >= quest.amount) {
+                                this.completeQuest(quest);
+                            }
+                        }
+                        break;
+                    case 'explore':
+                        if (quest.target.includes(data) && !quest.visited.includes(data)) {
+                            quest.visited.push(data);
+                            if (quest.visited.length >= quest.target.length) {
+                                this.completeQuest(quest);
+                            }
+                        }
+                        break;
+                    case 'social':
+                        if (!quest.talkedTo.includes(data)) {
+                            quest.talkedTo.push(data);
+                            quest.current++;
+                            if (quest.current >= quest.target) {
+                                this.completeQuest(quest);
+                            }
+                        }
+                        break;
+                }
+            }
+        });
+    }
+
+    completeQuest(quest) {
+        this.activeQuests = this.activeQuests.filter(q => q.id !== quest.id);
+        this.completedQuests.push(quest);
+        this.scene.progressionSystem.addXP(quest.reward.amount);
+        
+        // Show completion effect
+        this.scene.showQuestComplete(quest);
+    }
+}
+
+// Player progression system
+class ProgressionSystem {
+    constructor(scene) {
+        this.scene = scene;
+        this.level = 1;
+        this.xp = 0;
+        this.xpToNext = 100;
+        this.abilities = {
+            speedBoost: false,
+            itemMagnet: false,
+            enhancedVision: false,
+            fastTravel: false
+        };
+    }
+
+    addXP(amount) {
+        this.xp += amount;
+        
+        while (this.xp >= this.xpToNext) {
+            this.levelUp();
+        }
+    }
+
+    levelUp() {
+        this.xp -= this.xpToNext;
+        this.level++;
+        this.xpToNext = Math.floor(this.xpToNext * 1.5);
+        
+        // Unlock abilities at certain levels
+        if (this.level === 2) this.abilities.speedBoost = true;
+        if (this.level === 3) this.abilities.itemMagnet = true;
+        if (this.level === 4) this.abilities.enhancedVision = true;
+        if (this.level === 5) this.abilities.fastTravel = true;
+        
+        this.scene.showLevelUp();
+    }
+
+    getProgressPercent() {
+        return (this.xp / this.xpToNext) * 100;
+    }
+}
+
+// Enhanced terrain generator with items
 class TerrainGenerator {
     constructor(scene) {
         this.scene = scene;
@@ -23,22 +311,22 @@ class TerrainGenerator {
         const chunk = {
             x: chunkX * this.chunkSize,
             y: chunkY * this.chunkSize,
+            size: this.chunkSize,
             biome: this.getBiome(chunkX, chunkY),
             features: [],
-            npcs: []
+            npcs: [],
+            items: []
         };
 
-        // Generate features for this chunk
         this.generateFeatures(chunk);
         this.generateNPCs(chunk);
+        this.scene.itemSystem.generateItems(chunk);
 
         this.generatedChunks.set(chunkKey, chunk);
         return chunk;
     }
 
     getBiome(chunkX, chunkY) {
-        // Simple biome generation based on position
-        const biomeTypes = Object.keys(this.biomes);
         const hash = Math.abs(chunkX * 73 + chunkY * 37) % 100;
         
         if (hash < 40) return 'grass';
@@ -63,19 +351,18 @@ class TerrainGenerator {
     }
 
     generateNPCs(chunk) {
-        // 30% chance to have an NPC in this chunk
         if (Math.random() < 0.3) {
             chunk.npcs.push({
                 id: `npc_${chunk.x}_${chunk.y}`,
                 x: chunk.x + Math.random() * this.chunkSize,
                 y: chunk.y + Math.random() * this.chunkSize,
-                conversationId: Math.floor(Math.random() * 5) // 5 different conversation sets
+                conversationId: Math.floor(Math.random() * 5)
             });
         }
     }
 }
 
-// Dialog system
+// Enhanced dialog system with quest integration
 class DialogSystem {
     constructor(scene) {
         this.scene = scene;
@@ -94,48 +381,48 @@ class DialogSystem {
                     options: [
                         { text: "Just exploring", next: "exploring" },
                         { text: "Looking for adventure", next: "adventure" },
-                        { text: "I'm lost", next: "lost" },
+                        { text: "Need a quest?", next: "quest" },
                         { text: "Goodbye", next: "exit" }
                     ]
                 },
                 exploring: {
-                    text: "Ah, a fellow explorer! These lands hold many secrets.",
+                    text: "Ah, a fellow explorer! These lands hold many secrets and treasures.",
                     options: [
-                        { text: "What kind of secrets?", next: "secrets" },
+                        { text: "What kind of treasures?", next: "treasures" },
                         { text: "Thanks for the info", next: "exit" }
                     ]
                 },
                 adventure: {
-                    text: "Adventure, you say? Be careful out there!",
+                    text: "Adventure, you say? I have just the thing for you!",
                     options: [
-                        { text: "Any tips?", next: "tips" },
-                        { text: "I'll be fine", next: "exit" }
+                        { text: "I'm listening", next: "quest" },
+                        { text: "Maybe later", next: "exit" }
                     ]
                 },
-                lost: {
-                    text: "Lost? Don't worry, you'll find your way eventually!",
+                quest: {
+                    text: "I could use someone to collect some gems for me. Interested?",
                     options: [
-                        { text: "Can you help me?", next: "help" },
-                        { text: "I'll figure it out", next: "exit" }
+                        { text: "Accept quest", next: "accept_quest", action: "start_quest:collect_gems" },
+                        { text: "Not now", next: "exit" }
                     ]
                 },
-                secrets: {
-                    text: "Ancient ruins, hidden treasures, mysterious creatures...",
+                treasures: {
+                    text: "Gems, crystals, even star fragments! They're scattered everywhere.",
                     options: [
-                        { text: "Fascinating!", next: "exit" },
-                        { text: "Sounds dangerous", next: "exit" }
+                        { text: "Where can I find them?", next: "locations" },
+                        { text: "Fascinating!", next: "exit" }
                     ]
                 },
-                tips: {
-                    text: "Always keep moving, and trust your instincts!",
+                locations: {
+                    text: "Look around different biomes - each has its own treasures!",
                     options: [
-                        { text: "Good advice", next: "exit" }
+                        { text: "Thank you!", next: "exit" }
                     ]
                 },
-                help: {
-                    text: "Just keep exploring - you'll find what you're looking for!",
+                accept_quest: {
+                    text: "Excellent! Bring me 5 gems and I'll reward you handsomely!",
                     options: [
-                        { text: "Thank you", next: "exit" }
+                        { text: "I'll get right on it", next: "exit" }
                     ]
                 }
             },
@@ -144,96 +431,126 @@ class DialogSystem {
                     text: "Greetings, wanderer! Beautiful day, isn't it?",
                     options: [
                         { text: "Yes, it is!", next: "weather" },
-                        { text: "I suppose", next: "neutral" },
+                        { text: "Any quests available?", next: "quest" },
                         { text: "Goodbye", next: "exit" }
                     ]
                 },
                 weather: {
-                    text: "I love days like these - perfect for traveling!",
+                    text: "I love days like these - perfect for exploring new biomes!",
                     options: [
+                        { text: "Tell me about the biomes", next: "biomes" },
                         { text: "Agreed!", next: "exit" }
                     ]
                 },
-                neutral: {
-                    text: "Fair enough. Safe travels, friend!",
+                quest: {
+                    text: "I'm studying the different regions. Could you help me explore?",
                     options: [
-                        { text: "You too", next: "exit" }
+                        { text: "Sure, I'll help", next: "accept_quest", action: "start_quest:explore_biomes" },
+                        { text: "Not interested", next: "exit" }
+                    ]
+                },
+                biomes: {
+                    text: "Each biome has unique features - grass has trees, sand has cacti, water has shells!",
+                    options: [
+                        { text: "I'll explore them all", next: "exit" }
+                    ]
+                },
+                accept_quest: {
+                    text: "Perfect! Visit grass, sand, and water biomes, then come back!",
+                    options: [
+                        { text: "Consider it done", next: "exit" }
                     ]
                 }
             },
             2: {
                 start: {
-                    text: "Ho there! You look like you've seen some sights!",
+                    text: "Ho there! You look like you've met some interesting people!",
                     options: [
-                        { text: "I have indeed", next: "stories" },
-                        { text: "Just wandering", next: "wandering" },
+                        { text: "I have indeed", next: "social" },
+                        { text: "Want me to meet more?", next: "quest" },
                         { text: "Must go", next: "exit" }
                     ]
                 },
-                stories: {
-                    text: "I'd love to hear your tales sometime!",
+                social: {
+                    text: "I love hearing about social adventures! People are fascinating.",
                     options: [
-                        { text: "Perhaps another time", next: "exit" }
+                        { text: "They certainly are", next: "exit" }
                     ]
                 },
-                wandering: {
-                    text: "Wandering is good for the soul, they say!",
+                quest: {
+                    text: "Actually, yes! I'm studying social patterns. Talk to 3 people for me?",
                     options: [
-                        { text: "So true", next: "exit" }
+                        { text: "I'll do it", next: "accept_quest", action: "start_quest:talk_to_npcs" },
+                        { text: "Not today", next: "exit" }
+                    ]
+                },
+                accept_quest: {
+                    text: "Wonderful! Just have conversations with 3 different people!",
+                    options: [
+                        { text: "Easy enough", next: "exit" }
                     ]
                 }
             },
             3: {
                 start: {
-                    text: "Well met, traveler! Care for some friendly advice?",
+                    text: "Well met, traveler! Care for some wisdom about this world?",
                     options: [
-                        { text: "Always!", next: "advice" },
+                        { text: "Always!", next: "wisdom" },
                         { text: "Not right now", next: "exit" }
                     ]
                 },
-                advice: {
-                    text: "The world is full of wonders - don't rush past them!",
+                wisdom: {
+                    text: "Time flows differently here - watch the sky change colors as day turns to night!",
                     options: [
-                        { text: "Wise words", next: "exit" }
+                        { text: "Amazing!", next: "exit" }
                     ]
                 }
             },
             4: {
                 start: {
-                    text: "Ah, another soul on the endless journey!",
+                    text: "Ah, another soul on the endless journey of discovery!",
                     options: [
-                        { text: "Endless indeed", next: "journey" },
+                        { text: "What have you discovered?", next: "discoveries" },
                         { text: "I should go", next: "exit" }
                     ]
                 },
-                journey: {
-                    text: "May your path be filled with wonder and discovery!",
+                discoveries: {
+                    text: "Items with magical properties, the rhythm of day and night, hidden powers within!",
                     options: [
-                        { text: "Thank you", next: "exit" }
+                        { text: "Tell me more!", next: "powers" },
+                        { text: "Fascinating", next: "exit" }
+                    ]
+                },
+                powers: {
+                    text: "As you explore and grow, you'll unlock new abilities. The world responds to your progress!",
+                    options: [
+                        { text: "I'll keep exploring", next: "exit" }
                     ]
                 }
             }
         };
     }
 
-    startConversation(conversationId) {
+    startConversation(conversationId, npcId) {
         if (this.isActive) return;
         
         this.isActive = true;
         this.currentConversation = this.conversations[conversationId] || this.conversations[0];
         this.currentNode = this.currentConversation.start;
         this.selectedOption = 0;
+        this.currentNpcId = npcId;
         
         this.createDialogUI();
         this.updateDialogDisplay();
+        
+        // Update social quest
+        this.scene.questSystem.updateQuest('social', npcId);
     }
 
     createDialogUI() {
-        // Get game dimensions
         const gameWidth = this.scene.game.config.width;
         const gameHeight = this.scene.game.config.height;
         
-        // Create dialog box - position at bottom of screen
         const dialogWidth = Math.min(gameWidth - 40, 800);
         const dialogHeight = 200;
         const dialogX = gameWidth / 2;
@@ -243,7 +560,6 @@ class DialogSystem {
             .setScrollFactor(0)
             .setDepth(1000);
         
-        // Position text elements relative to dialog box
         const textX = dialogX - dialogWidth / 2 + 20;
         const textY = dialogY - dialogHeight / 2 + 20;
         
@@ -253,7 +569,6 @@ class DialogSystem {
             wordWrap: { width: dialogWidth - 40 }
         }).setScrollFactor(0).setDepth(1001);
         
-        // Create option texts
         for (let i = 0; i < 4; i++) {
             const optionText = this.scene.add.text(textX + 20, textY + 60 + i * 25, '', {
                 fontSize: '16px',
@@ -268,7 +583,6 @@ class DialogSystem {
         
         this.dialogText.setText(this.currentNode.text);
         
-        // Update options
         this.optionTexts.forEach((text, index) => {
             if (index < this.currentNode.options.length) {
                 const option = this.currentNode.options[index];
@@ -293,6 +607,12 @@ class DialogSystem {
             this.updateDialogDisplay();
         } else if (key === 'space') {
             const selectedOption = this.currentNode.options[this.selectedOption];
+            
+            // Handle quest actions
+            if (selectedOption.action) {
+                this.handleDialogAction(selectedOption.action);
+            }
+            
             if (selectedOption.next === 'exit') {
                 this.endConversation();
             } else {
@@ -303,12 +623,19 @@ class DialogSystem {
         }
     }
 
+    handleDialogAction(action) {
+        const [actionType, questId] = action.split(':');
+        
+        if (actionType === 'start_quest') {
+            this.scene.questSystem.startQuest(questId);
+        }
+    }
+
     endConversation() {
         this.isActive = false;
         this.currentConversation = null;
         this.currentNode = null;
         
-        // Clean up UI
         if (this.dialogBox) this.dialogBox.destroy();
         if (this.dialogText) this.dialogText.destroy();
         this.optionTexts.forEach(text => text.destroy());
@@ -325,23 +652,58 @@ class GameScene extends Phaser.Scene {
     }
 
     preload() {
-        // Create player circle
         this.load.image('player', 'data:image/svg+xml;base64,' + btoa(`
             <svg width="32" height="32" xmlns="http://www.w3.org/2000/svg">
                 <circle cx="16" cy="16" r="14" fill="#3498db" stroke="#2980b9" stroke-width="2"/>
             </svg>
         `));
         
-        // Create NPC circle
         this.load.image('npc', 'data:image/svg+xml;base64,' + btoa(`
             <svg width="32" height="32" xmlns="http://www.w3.org/2000/svg">
                 <circle cx="16" cy="16" r="14" fill="#e74c3c" stroke="#c0392b" stroke-width="2"/>
             </svg>
         `));
+        
+        // Create some basic sound effects using Web Audio API
+        this.createSounds();
+    }
+
+    createSounds() {
+        // Simple sound effects using oscillators
+        this.sounds = {
+            pickup: () => this.playTone(800, 0.1, 'sine'),
+            levelup: () => this.playTone(600, 0.3, 'square'),
+            questComplete: () => this.playTone(1000, 0.5, 'triangle')
+        };
+    }
+
+    playTone(frequency, duration, type = 'sine') {
+        if (!this.audioContext) {
+            this.audioContext = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        
+        const oscillator = this.audioContext.createOscillator();
+        const gainNode = this.audioContext.createGain();
+        
+        oscillator.connect(gainNode);
+        gainNode.connect(this.audioContext.destination);
+        
+        oscillator.frequency.value = frequency;
+        oscillator.type = type;
+        
+        gainNode.gain.setValueAtTime(0.1, this.audioContext.currentTime);
+        gainNode.gain.exponentialRampToValueAtTime(0.01, this.audioContext.currentTime + duration);
+        
+        oscillator.start(this.audioContext.currentTime);
+        oscillator.stop(this.audioContext.currentTime + duration);
     }
 
     create() {
-        // Initialize systems
+        // Initialize all systems
+        this.itemSystem = new ItemSystem(this);
+        this.dayNightCycle = new DayNightCycle(this);
+        this.questSystem = new QuestSystem(this);
+        this.progressionSystem = new ProgressionSystem(this);
         this.terrainGenerator = new TerrainGenerator(this);
         this.dialogSystem = new DialogSystem(this);
         
@@ -364,30 +726,76 @@ class GameScene extends Phaser.Scene {
         this.cursors = this.input.keyboard.createCursorKeys();
         this.wasd = this.input.keyboard.addKeys('W,S,A,D');
         this.spaceKey = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.SPACE);
+        this.iKey = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.I);
         
         // Game state
         this.playerSpeed = 200;
+        this.itemMagnetism = false;
         this.activeChunks = new Map();
         this.worldObjects = this.physics.add.group();
         this.npcs = this.physics.add.group();
+        this.items = this.physics.add.group();
+        this.lastBiome = null;
         
         // UI
+        this.createUI();
+        
+        // Generate initial terrain
+        this.updateTerrain();
+        
+        // Start auto-quest
+        this.questSystem.startQuest('collect_gems');
+    }
+
+    createUI() {
+        // Position text
         this.positionText = this.add.text(10, 10, '', {
             fontSize: '16px',
             fill: '#000',
             backgroundColor: '#fff',
             padding: { x: 5, y: 5 }
-        }).setScrollFactor(0);
+        }).setScrollFactor(0).setDepth(2000);
         
-        this.instructionText = this.add.text(10, 40, 'WASD/Arrow Keys: Move | Space: Interact', {
+        // Time display
+        this.timeText = this.add.text(10, 40, '', {
+            fontSize: '16px',
+            fill: '#000',
+            backgroundColor: '#fff',
+            padding: { x: 5, y: 5 }
+        }).setScrollFactor(0).setDepth(2000);
+        
+        // Level and XP
+        this.levelText = this.add.text(10, 70, '', {
+            fontSize: '16px',
+            fill: '#000',
+            backgroundColor: '#fff',
+            padding: { x: 5, y: 5 }
+        }).setScrollFactor(0).setDepth(2000);
+        
+        // Quest display
+        this.questText = this.add.text(10, 100, '', {
+            fontSize: '14px',
+            fill: '#000',
+            backgroundColor: '#fff',
+            padding: { x: 5, y: 5 },
+            wordWrap: { width: 300 }
+        }).setScrollFactor(0).setDepth(2000);
+        
+        // Items collected
+        this.itemsText = this.add.text(10, 160, '', {
             fontSize: '14px',
             fill: '#000',
             backgroundColor: '#fff',
             padding: { x: 5, y: 5 }
-        }).setScrollFactor(0);
+        }).setScrollFactor(0).setDepth(2000);
         
-        // Generate initial terrain
-        this.updateTerrain();
+        // Effects display
+        this.effectsText = this.add.text(10, 190, '', {
+            fontSize: '14px',
+            fill: '#000',
+            backgroundColor: '#fff',
+            padding: { x: 5, y: 5 }
+        }).setScrollFactor(0).setDepth(2000);
     }
 
     createTerrainTextures() {
@@ -396,7 +804,6 @@ class GameScene extends Phaser.Scene {
             pattern.fillStyle(biome.color);
             pattern.fillRect(0, 0, 64, 64);
             
-            // Add texture variation
             pattern.fillStyle(biome.lightColor);
             for (let i = 0; i < 15; i++) {
                 const x = Math.random() * 64;
@@ -408,8 +815,8 @@ class GameScene extends Phaser.Scene {
             pattern.destroy();
         });
         
-        // Create feature textures
         this.createFeatureTextures();
+        this.createItemTextures();
     }
 
     createFeatureTextures() {
@@ -431,11 +838,27 @@ class GameScene extends Phaser.Scene {
         });
     }
 
+    createItemTextures() {
+        Object.entries(this.itemSystem.items).forEach(([name, item]) => {
+            const graphic = this.add.graphics();
+            graphic.fillStyle(item.color);
+            graphic.fillCircle(6, 6, 6);
+            
+            // Add sparkle effect for rare items
+            if (item.rarity === 'rare' || item.rarity === 'legendary') {
+                graphic.fillStyle(0xFFFFFF);
+                graphic.fillCircle(6, 6, 2);
+            }
+            
+            graphic.generateTexture(name, 12, 12);
+            graphic.destroy();
+        });
+    }
+
     updateTerrain() {
         const playerChunkX = Math.floor(this.player.x / this.terrainGenerator.chunkSize);
         const playerChunkY = Math.floor(this.player.y / this.terrainGenerator.chunkSize);
         
-        // Generate chunks around player
         for (let dx = -2; dx <= 2; dx++) {
             for (let dy = -2; dy <= 2; dy++) {
                 const chunkX = playerChunkX + dx;
@@ -449,32 +872,61 @@ class GameScene extends Phaser.Scene {
                 }
             }
         }
+        
+        // Check current biome for quest updates
+        const currentChunk = this.terrainGenerator.generateChunk(playerChunkX, playerChunkY);
+        if (currentChunk.biome !== this.lastBiome) {
+            this.questSystem.updateQuest('explore', currentChunk.biome);
+            this.lastBiome = currentChunk.biome;
+        }
     }
 
     renderChunk(chunk) {
-        // Create background tile
         const bg = this.add.tileSprite(chunk.x, chunk.y, 
             this.terrainGenerator.chunkSize, this.terrainGenerator.chunkSize, chunk.biome);
         bg.setOrigin(0, 0);
         bg.setDepth(-1);
         
-        // Add features
         chunk.features.forEach(feature => {
             const obj = this.add.image(feature.x, feature.y, feature.type);
             obj.setDepth(1);
             this.worldObjects.add(obj);
         });
         
-        // Add NPCs
         chunk.npcs.forEach(npc => {
             const npcSprite = this.physics.add.sprite(npc.x, npc.y, 'npc');
             npcSprite.setDepth(2);
             npcSprite.conversationId = npc.conversationId;
+            npcSprite.npcId = npc.id;
             this.npcs.add(npcSprite);
+        });
+        
+        chunk.items.forEach(item => {
+            const itemSprite = this.physics.add.sprite(item.x, item.y, item.type);
+            itemSprite.setDepth(2);
+            itemSprite.itemType = item.type;
+            itemSprite.itemId = item.id;
+            this.items.add(itemSprite);
+            
+            // Add sparkle animation for rare items
+            if (this.itemSystem.items[item.type].rarity !== 'common') {
+                this.tweens.add({
+                    targets: itemSprite,
+                    scaleX: 1.2,
+                    scaleY: 1.2,
+                    duration: 1000,
+                    yoyo: true,
+                    repeat: -1
+                });
+            }
         });
     }
 
     update() {
+        // Update systems
+        this.dayNightCycle.update();
+        this.itemSystem.updateEffects();
+        
         // Handle dialog input
         if (this.dialogSystem.isActive) {
             if (Phaser.Input.Keyboard.JustDown(this.cursors.up)) {
@@ -484,7 +936,7 @@ class GameScene extends Phaser.Scene {
             } else if (Phaser.Input.Keyboard.JustDown(this.spaceKey)) {
                 this.dialogSystem.handleInput('space');
             }
-            return; // Don't process movement when in dialog
+            return;
         }
         
         // Movement
@@ -521,25 +973,160 @@ class GameScene extends Phaser.Scene {
             this.checkInteractions();
         }
         
+        // Item magnetism
+        if (this.itemMagnetism) {
+            this.items.children.entries.forEach(item => {
+                const distance = Phaser.Math.Distance.Between(
+                    this.player.x, this.player.y, item.x, item.y
+                );
+                
+                if (distance < 100) {
+                    this.physics.moveToObject(item, this.player, 200);
+                }
+            });
+        }
+        
+        // Check item collection
+        this.items.children.entries.forEach(item => {
+            const distance = Phaser.Math.Distance.Between(
+                this.player.x, this.player.y, item.x, item.y
+            );
+            
+            if (distance < 20) {
+                this.collectItem(item);
+            }
+        });
+        
         // Update terrain
         this.updateTerrain();
         
         // Update UI
-        const x = Math.round(this.player.x);
-        const y = Math.round(this.player.y);
-        this.positionText.setText(`Position: (${x}, ${y})`);
+        this.updateUI();
+    }
+
+    collectItem(itemSprite) {
+        if (this.itemSystem.collectItem(itemSprite.itemType)) {
+            itemSprite.destroy();
+            this.sounds.pickup();
+            
+            // Add XP
+            this.progressionSystem.addXP(this.itemSystem.items[itemSprite.itemType].value);
+            
+            // Update quest
+            this.questSystem.updateQuest('collect', itemSprite.itemType);
+            
+            // Show collection effect
+            this.showItemEffect(itemSprite.x, itemSprite.y, '+' + this.itemSystem.items[itemSprite.itemType].value);
+        }
     }
 
     checkInteractions() {
-        // Check for nearby NPCs
         this.npcs.children.entries.forEach(npc => {
             const distance = Phaser.Math.Distance.Between(
                 this.player.x, this.player.y, npc.x, npc.y
             );
             
             if (distance < 50) {
-                this.dialogSystem.startConversation(npc.conversationId);
+                this.dialogSystem.startConversation(npc.conversationId, npc.npcId);
             }
+        });
+    }
+
+    updateUI() {
+        const x = Math.round(this.player.x);
+        const y = Math.round(this.player.y);
+        this.positionText.setText(`Position: (${x}, ${y})`);
+        
+        this.timeText.setText(`Time: ${this.dayNightCycle.getTimeString()} (${this.dayNightCycle.currentPhase})`);
+        
+        this.levelText.setText(`Level: ${this.progressionSystem.level} | XP: ${this.progressionSystem.xp}/${this.progressionSystem.xpToNext}`);
+        
+        // Quest display
+        let questDisplay = 'Active Quests:\n';
+        this.questSystem.activeQuests.forEach(quest => {
+            if (quest.type === 'collect') {
+                questDisplay += `${quest.title}: ${quest.current}/${quest.amount}\n`;
+            } else if (quest.type === 'explore') {
+                questDisplay += `${quest.title}: ${quest.visited.length}/${quest.target.length}\n`;
+            } else if (quest.type === 'social') {
+                questDisplay += `${quest.title}: ${quest.current}/${quest.target}\n`;
+            }
+        });
+        this.questText.setText(questDisplay);
+        
+        // Items display
+        const itemCounts = {};
+        this.itemSystem.inventory.forEach(item => {
+            itemCounts[item.name] = (itemCounts[item.name] || 0) + 1;
+        });
+        
+        let itemDisplay = 'Inventory:\n';
+        Object.entries(itemCounts).forEach(([name, count]) => {
+            itemDisplay += `${name}: ${count}\n`;
+        });
+        this.itemsText.setText(itemDisplay);
+        
+        // Effects display
+        let effectDisplay = 'Active Effects:\n';
+        this.itemSystem.activeEffects.forEach((endTime, effect) => {
+            const timeLeft = Math.ceil((endTime - Date.now()) / 1000);
+            effectDisplay += `${effect}: ${timeLeft}s\n`;
+        });
+        this.effectsText.setText(effectDisplay);
+    }
+
+    showItemEffect(x, y, text) {
+        const effectText = this.add.text(x, y, text, {
+            fontSize: '16px',
+            fill: '#FFD700',
+            stroke: '#000',
+            strokeThickness: 2
+        }).setDepth(3000);
+        
+        this.tweens.add({
+            targets: effectText,
+            y: y - 50,
+            alpha: 0,
+            duration: 1000,
+            onComplete: () => effectText.destroy()
+        });
+    }
+
+    showLevelUp() {
+        this.sounds.levelup();
+        
+        const levelUpText = this.add.text(this.player.x, this.player.y - 30, 'LEVEL UP!', {
+            fontSize: '24px',
+            fill: '#FFD700',
+            stroke: '#000',
+            strokeThickness: 3
+        }).setDepth(3000);
+        
+        this.tweens.add({
+            targets: levelUpText,
+            y: this.player.y - 80,
+            alpha: 0,
+            duration: 2000,
+            onComplete: () => levelUpText.destroy()
+        });
+    }
+
+    showQuestComplete(quest) {
+        this.sounds.questComplete();
+        
+        const questText = this.add.text(this.player.x, this.player.y - 30, 'QUEST COMPLETE!', {
+            fontSize: '20px',
+            fill: '#00FF00',
+            stroke: '#000',
+            strokeThickness: 2
+        }).setDepth(3000);
+        
+        this.tweens.add({
+            targets: questText,
+            y: this.player.y - 70,
+            alpha: 0,
+            duration: 2000,
+            onComplete: () => questText.destroy()
         });
     }
 }
