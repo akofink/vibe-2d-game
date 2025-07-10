@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Game Test</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            background: #2c3e50;
+            overflow: hidden;
+            font-family: Arial, sans-serif;
+        }
+        #game-container {
+            width: 100vw;
+            height: 100vh;
+        }
+        #debug {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            color: white;
+            background: rgba(0, 0, 0, 0.7);
+            padding: 10px;
+            border-radius: 5px;
+            z-index: 1000;
+        }
+    </style>
+</head>
+<body>
+    <div id="debug">
+        <h3>Debug Info:</h3>
+        <div id="status">Loading...</div>
+        <div id="errors"></div>
+    </div>
+    <div id="game-container"></div>
+    
+    <script src="https://cdn.jsdelivr.net/npm/phaser@3.80.0/dist/phaser.min.js"></script>
+    <script>
+        const debugEl = document.getElementById('status');
+        const errorsEl = document.getElementById('errors');
+        
+        // Catch all errors
+        window.addEventListener('error', (e) => {
+            errorsEl.innerHTML += `<p style="color: red;">Error: ${e.message} at ${e.filename}:${e.lineno}</p>`;
+        });
+        
+        debugEl.innerHTML = 'Phaser loaded, creating simple test scene...';
+        
+        class TestScene extends Phaser.Scene {
+            constructor() {
+                super({ key: 'TestScene' });
+            }
+            
+            preload() {
+                debugEl.innerHTML = 'TestScene preload started...';
+                
+                // Create simple colored rectangles instead of SVG
+                this.load.image('player', 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==');
+            }
+            
+            create() {
+                debugEl.innerHTML = 'TestScene create started...';
+                
+                try {
+                    // Simple background
+                    this.cameras.main.setBackgroundColor('#27ae60');
+                    
+                    // Create a simple rectangle for player
+                    const graphics = this.add.graphics();
+                    graphics.fillStyle(0x3498db);
+                    graphics.fillCircle(400, 300, 16);
+                    
+                    // Add some text
+                    this.add.text(10, 10, 'Test Scene Working!', {
+                        fontSize: '24px',
+                        fill: '#fff'
+                    });
+                    
+                    debugEl.innerHTML = 'TestScene created successfully!';
+                    
+                } catch (error) {
+                    errorsEl.innerHTML += `<p style="color: red;">Create error: ${error.message}</p>`;
+                }
+            }
+        }
+        
+        try {
+            debugEl.innerHTML = 'Creating Phaser config...';
+            
+            const config = {
+                type: Phaser.AUTO,
+                width: 800,
+                height: 600,
+                parent: 'game-container',
+                backgroundColor: '#2c3e50',
+                scene: TestScene
+            };
+            
+            debugEl.innerHTML = 'Starting Phaser game...';
+            const game = new Phaser.Game(config);
+            
+            debugEl.innerHTML = 'Phaser game started!';
+            
+        } catch (error) {
+            errorsEl.innerHTML += `<p style="color: red;">Startup error: ${error.message}</p>`;
+        }
+    </script>
+</body>
+</html>
