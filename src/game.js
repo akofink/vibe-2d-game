@@ -127,20 +127,29 @@ class DayNightCycle {
     }
 
     updateLighting() {
-        const camera = this.scene.cameras.main;
+        // Create or update lighting overlay
+        if (!this.lightingOverlay) {
+            this.lightingOverlay = this.scene.add.rectangle(
+                this.scene.game.config.width / 2, 
+                this.scene.game.config.height / 2,
+                this.scene.game.config.width * 2, 
+                this.scene.game.config.height * 2,
+                0xffffff, 0.0
+            ).setScrollFactor(0).setDepth(10000);
+        }
         
         switch (this.currentPhase) {
             case 'day':
-                camera.setTint(0xffffff);
+                this.lightingOverlay.setFillStyle(0xffffff, 0.0);
                 break;
             case 'sunset':
-                camera.setTint(0xff8c42);
+                this.lightingOverlay.setFillStyle(0xff8c42, 0.2);
                 break;
             case 'night':
-                camera.setTint(0x4a5568);
+                this.lightingOverlay.setFillStyle(0x1a1a2e, 0.4);
                 break;
             case 'sunrise':
-                camera.setTint(0xffeaa7);
+                this.lightingOverlay.setFillStyle(0xffeaa7, 0.1);
                 break;
         }
     }
@@ -279,6 +288,11 @@ class ProgressionSystem {
         if (this.level === 5) this.abilities.fastTravel = true;
         
         this.scene.showLevelUp();
+        
+        // Check for win condition
+        if (this.level >= 10) {
+            this.scene.showWinScreen();
+        }
     }
 
     getProgressPercent() {
@@ -736,6 +750,7 @@ class GameScene extends Phaser.Scene {
         this.npcs = this.physics.add.group();
         this.items = this.physics.add.group();
         this.lastBiome = null;
+        this.gameWon = false;
         
         // UI
         this.createUI();
@@ -923,6 +938,14 @@ class GameScene extends Phaser.Scene {
     }
 
     update() {
+        // Handle restart after winning
+        if (this.gameWon) {
+            if (this.restartKey && Phaser.Input.Keyboard.JustDown(this.restartKey)) {
+                this.scene.restart();
+            }
+            return;
+        }
+        
         // Update systems
         this.dayNightCycle.update();
         this.itemSystem.updateEffects();
@@ -1128,6 +1151,73 @@ class GameScene extends Phaser.Scene {
             duration: 2000,
             onComplete: () => questText.destroy()
         });
+    }
+
+    showWinScreen() {
+        // Disable player movement
+        this.gameWon = true;
+        
+        // Play victory sound
+        this.playTone(1200, 1.0, 'triangle');
+        
+        // Create victory overlay
+        const gameWidth = this.game.config.width;
+        const gameHeight = this.game.config.height;
+        
+        const winOverlay = this.add.rectangle(gameWidth / 2, gameHeight / 2, gameWidth, gameHeight, 0x000000, 0.8)
+            .setScrollFactor(0)
+            .setDepth(5000);
+        
+        const winText = this.add.text(gameWidth / 2, gameHeight / 2 - 100, 'CONGRATULATIONS!', {
+            fontSize: '48px',
+            fill: '#FFD700',
+            stroke: '#000',
+            strokeThickness: 4
+        }).setOrigin(0.5).setScrollFactor(0).setDepth(5001);
+        
+        const subText = this.add.text(gameWidth / 2, gameHeight / 2 - 20, 'You reached Level 10!', {
+            fontSize: '24px',
+            fill: '#ffffff',
+            stroke: '#000',
+            strokeThickness: 2
+        }).setOrigin(0.5).setScrollFactor(0).setDepth(5001);
+        
+        const scoreText = this.add.text(gameWidth / 2, gameHeight / 2 + 20, `Final Score: ${this.progressionSystem.xp} XP`, {
+            fontSize: '20px',
+            fill: '#ffffff',
+            stroke: '#000',
+            strokeThickness: 2
+        }).setOrigin(0.5).setScrollFactor(0).setDepth(5001);
+        
+        const restartText = this.add.text(gameWidth / 2, gameHeight / 2 + 80, 'Press R to restart', {
+            fontSize: '18px',
+            fill: '#cccccc',
+            stroke: '#000',
+            strokeThickness: 2
+        }).setOrigin(0.5).setScrollFactor(0).setDepth(5001);
+        
+        // Add sparkle effects
+        for (let i = 0; i < 20; i++) {
+            const sparkle = this.add.circle(
+                Math.random() * gameWidth, 
+                Math.random() * gameHeight, 
+                3, 
+                0xFFD700
+            ).setScrollFactor(0).setDepth(5002);
+            
+            this.tweens.add({
+                targets: sparkle,
+                alpha: 0,
+                scaleX: 2,
+                scaleY: 2,
+                duration: 2000 + Math.random() * 1000,
+                repeat: -1,
+                yoyo: true
+            });
+        }
+        
+        // Set up restart functionality
+        this.restartKey = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.R);
     }
 }
 
