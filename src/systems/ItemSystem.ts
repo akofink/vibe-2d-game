@@ -1,7 +1,7 @@
 import * as Phaser from 'phaser';
-import { ItemType, EffectType, RarityType, ItemDefinition, ChunkData } from '../types/GameTypes';
+import { ItemType, EffectType, RarityType, ItemDefinition, ChunkData } from '../types/GameTypes.js';
 
-export { ItemType, EffectType } from '../types/GameTypes';
+export { ItemType, EffectType } from '../types/GameTypes.js';
 
 export class ItemSystem {
     private scene: Phaser.Scene;

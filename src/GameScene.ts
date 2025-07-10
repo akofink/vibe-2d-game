@@ -1,10 +1,10 @@
 import * as Phaser from 'phaser';
-import { ItemSystem, ItemType, EffectType } from './systems/ItemSystem';
-import { DayNightCycle } from './systems/DayNightCycle';
-import { QuestSystem } from './systems/QuestSystem';
-import { ProgressionSystem } from './systems/ProgressionSystem';
-import { SpriteCreator } from './sprites/SpriteCreator';
-import { BiomeType, ChunkData, NPCData, ItemData, FeatureData } from './types/GameTypes';
+import { ItemSystem, ItemType, EffectType } from './systems/ItemSystem.js';
+import { DayNightCycle } from './systems/DayNightCycle.js';
+import { QuestSystem } from './systems/QuestSystem.js';
+import { ProgressionSystem } from './systems/ProgressionSystem.js';
+import { SpriteCreator } from './sprites/SpriteCreator.js';
+import { BiomeType, ChunkData, NPCData, ItemData, FeatureData } from './types/GameTypes.js';
 
 interface PlayerState {
     x: number;
