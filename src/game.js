@@ -229,20 +229,33 @@ class DialogSystem {
     }
 
     createDialogUI() {
-        // Create dialog box
-        this.dialogBox = this.scene.add.rectangle(400, 500, 760, 180, 0x000000, 0.8)
+        // Get game dimensions
+        const gameWidth = this.scene.game.config.width;
+        const gameHeight = this.scene.game.config.height;
+        
+        // Create dialog box - position at bottom of screen
+        const dialogWidth = Math.min(gameWidth - 40, 800);
+        const dialogHeight = 200;
+        const dialogX = gameWidth / 2;
+        const dialogY = gameHeight - dialogHeight / 2 - 20;
+        
+        this.dialogBox = this.scene.add.rectangle(dialogX, dialogY, dialogWidth, dialogHeight, 0x000000, 0.8)
             .setScrollFactor(0)
             .setDepth(1000);
         
-        this.dialogText = this.scene.add.text(50, 420, '', {
+        // Position text elements relative to dialog box
+        const textX = dialogX - dialogWidth / 2 + 20;
+        const textY = dialogY - dialogHeight / 2 + 20;
+        
+        this.dialogText = this.scene.add.text(textX, textY, '', {
             fontSize: '18px',
             fill: '#ffffff',
-            wordWrap: { width: 700 }
+            wordWrap: { width: dialogWidth - 40 }
         }).setScrollFactor(0).setDepth(1001);
         
         // Create option texts
         for (let i = 0; i < 4; i++) {
-            const optionText = this.scene.add.text(70, 470 + i * 25, '', {
+            const optionText = this.scene.add.text(textX + 20, textY + 60 + i * 25, '', {
                 fontSize: '16px',
                 fill: '#cccccc'
             }).setScrollFactor(0).setDepth(1001);
@@ -534,8 +547,8 @@ class GameScene extends Phaser.Scene {
 // Game configuration
 const config = {
     type: Phaser.AUTO,
-    width: 800,
-    height: 600,
+    width: window.innerWidth,
+    height: window.innerHeight,
     parent: 'game-container',
     backgroundColor: '#2c3e50',
     physics: {
@@ -545,8 +558,17 @@ const config = {
             debug: false
         }
     },
-    scene: GameScene
+    scene: GameScene,
+    scale: {
+        mode: Phaser.Scale.RESIZE,
+        autoCenter: Phaser.Scale.CENTER_BOTH
+    }
 };
 
 // Initialize the game
 const game = new Phaser.Game(config);
+
+// Handle window resize
+window.addEventListener('resize', () => {
+    game.scale.resize(window.innerWidth, window.innerHeight);
+});
