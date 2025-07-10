@@ -249,7 +249,10 @@ npm run serve
 - **Input not working**: Verify event listeners are properly attached
 
 #### Development Server
-- **Port conflicts**: Change port in serve script if 8080 is occupied
+- **Port conflicts**: Use alternative ports if 8080 is occupied:
+  - `npm run serve:3000` for port 3000
+  - `npm run serve:5000` for port 5000  
+  - `python3 -m http.server [PORT]` for any custom port
 - **CORS issues**: Use the included HTTP server, not file:// protocol
 - **Hot reload**: Use `npm run build:watch` for automatic rebuilds
 

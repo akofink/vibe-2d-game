@@ -57,10 +57,28 @@ npm run serve
 - `npm run build` - Compile TypeScript to JavaScript
 - `npm run build:watch` - Watch for changes and rebuild automatically
 - `npm run dev` - Build and start development server
-- `npm run serve` - Start local HTTP server
+- `npm run serve` - Start local HTTP server on port 8080
+- `npm run serve:3000` - Start local HTTP server on port 3000
+- `npm run serve:5000` - Start local HTTP server on port 5000
 - `npm run type-check` - Run TypeScript type checking without emitting files
 - `npm run test` - Run Jest tests
 - `npm run clean` - Clean build output directory
+
+### Alternative Ports
+
+If port 8080 is already in use, you can run the development server on alternative ports:
+
+```bash
+# Use predefined alternative ports
+npm run serve:3000    # Serves on http://localhost:3000
+npm run serve:5000    # Serves on http://localhost:5000
+
+# Or use Python directly with any port
+python3 -m http.server 9000  # Serves on http://localhost:9000
+python -m http.server 4000   # Python 2 fallback on http://localhost:4000
+```
+
+**Note**: After changing ports, make sure to open your browser to the correct URL (e.g., `http://localhost:3000` instead of `http://localhost:8080`).
 
 ## Contributing
 

@@ -50,7 +50,10 @@ node_modules/                 # Dependencies (generated)
 
 ### Development Server
 - **Serve**: `npm run serve` - Start local HTTP server on port 8080
+- **Serve Alt**: `npm run serve:3000` - Start on port 3000 (if 8080 is busy)
+- **Serve Alt**: `npm run serve:5000` - Start on port 5000 (alternative)
 - **Dev**: `npm run dev` - Build and serve in one command
+- **Custom Port**: `python3 -m http.server [PORT]` - Any custom port
 
 ### Code Quality
 - **Test**: `npm run test` - Run Jest test suite
@@ -69,6 +72,7 @@ npm run build:watch
 npm run serve
 
 # 4. Open browser to http://localhost:8080
+# If port 8080 is busy, use: npm run serve:3000 or npm run serve:5000
 ```
 
 ## Development Workflow

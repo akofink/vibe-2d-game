@@ -14,6 +14,8 @@
     "lint:fix": "eslint src/**/*.{js,ts} --fix",
     "type-check": "tsc --noEmit",
     "serve": "python3 -m http.server 8080 || python -m http.server 8080",
+    "serve:3000": "python3 -m http.server 3000 || python -m http.server 3000",
+    "serve:5000": "python3 -m http.server 5000 || python -m http.server 5000",
     "clean": "rm -rf dist"
   },
   "devDependencies": {
