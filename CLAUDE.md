@@ -180,6 +180,46 @@ npm run serve
 3. Use browser DevTools with TypeScript source maps
 4. Add strategic console.log statements for data flow
 
+### Test-Driven Bug Fixing (CRITICAL PROCESS)
+**IMPORTANT**: Every bug fix MUST be paired with an automated test that reproduces the issue and passes only with the fix.
+
+#### Bug Fix Process:
+1. **Reproduce the Issue**: Write a failing test that demonstrates the bug
+2. **Verify Test Fails**: Run the test to confirm it fails without the fix
+3. **Implement Fix**: Make the minimal code changes to resolve the issue
+4. **Verify Test Passes**: Run the test to confirm it now passes
+5. **Commit Both**: Commit the test and fix together with descriptive commit message
+
+#### Test Types for Common Issues:
+- **Rendering Issues**: Test that visual elements are created (`add.sprite`, `add.rectangle`, etc.)
+- **Game Logic Bugs**: Test system behaviors and state changes
+- **Integration Problems**: Test that systems work together correctly
+- **Performance Issues**: Test that expensive operations stay within bounds
+- **Module Loading**: Test that imports and dependencies resolve correctly
+
+#### Example Test Structure:
+```typescript
+describe('Bug Fix: [Issue Description]', () => {
+    test('should reproduce the bug before fix', () => {
+        // Arrange: Set up conditions that trigger the bug
+        // Act: Execute the problematic code
+        // Assert: Verify the bug manifests (this test should fail initially)
+    });
+
+    test('should pass after bug fix', () => {
+        // Arrange: Same setup as above
+        // Act: Execute the fixed code  
+        // Assert: Verify the expected behavior (passes after fix)
+    });
+});
+```
+
+#### Benefits:
+- **Prevents Regression**: Tests ensure bugs don't come back
+- **Documents Behavior**: Tests serve as living documentation of expected behavior
+- **Improves Code Quality**: Writing tests often reveals additional issues
+- **Facilitates Refactoring**: Tests provide safety net for code changes
+
 ## Error Handling
 
 ### Build Errors
