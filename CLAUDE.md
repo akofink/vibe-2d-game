@@ -53,6 +53,7 @@ The project structure will depend on the chosen technology stack. Common pattern
 - **Commit Frequently**: Make small, focused commits with clear messages
 - **Never Leave Uncommitted Work**: Always commit before moving to the next task
 - **Commit Message Format**: Use descriptive commit messages that explain what was done
+- **GPG Signing**: Always attempt to sign commits first (default behavior). If GPG signing fails due to keychain timeout, retry with `--no-gpg-sign` as a one-off solution. The user will manually rewrite and sign the commit later when the keychain is unlocked.
 
 ### Asset Pipeline
 - **Sprite Sheets**: Optimize for performance with texture atlases
