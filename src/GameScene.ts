@@ -103,17 +103,23 @@ export class GameScene extends Phaser.Scene {
         }
 
         // Progressive sprite creation: Only create essential sprites initially
+        console.log('🎮 Starting progressive sprite creation...');
         this.spriteCreator.createPlayerSprite();
+        console.log('✅ Player sprite created');
         
         // Create other sprites after initial setup to prevent WebGL exhaustion
+        console.log('⏰ Scheduling other sprites creation in 200ms...');
         this.time.delayedCall(200, () => {
+            console.log('🎨 Creating all sprite textures...');
             this.spriteCreator.createNPCSprites();
             this.spriteCreator.createItemSprites(); 
             this.spriteCreator.createFeatureSprites();
+            console.log('✅ All sprite textures created, scheduling chunk update...');
             
             // Re-render existing chunks now that all textures are available
             // Give more time for texture generation to complete
             this.time.delayedCall(200, () => {
+                console.log('🔄 Starting chunk update process...');
                 this.updateExistingChunks();
             });
         });
@@ -314,6 +320,10 @@ export class GameScene extends Phaser.Scene {
         container.add(ground);
 
         // Features (only render if texture exists)
+        console.log(`🏞️ Rendering ${chunk.features.length} features for chunk ${chunk.x},${chunk.y}`);
+        let featuresRendered = 0;
+        let featuresSkipped = 0;
+        
         chunk.features.forEach(feature => {
             // Check if texture exists before creating sprite (handle test environment)
             if (this.textures && this.textures.exists(feature.type)) {
@@ -324,8 +334,18 @@ export class GameScene extends Phaser.Scene {
                 );
                 sprite.setScale(feature.scale);
                 container.add(sprite);
+                featuresRendered++;
+                console.log(`✅ Rendered ${feature.type} feature`);
+            } else {
+                featuresSkipped++;
+                console.log(`❌ Skipped ${feature.type} feature - texture not ready`);
             }
         });
+        
+        console.log(`📊 Chunk ${chunk.x},${chunk.y}: ${featuresRendered} rendered, ${featuresSkipped} skipped`);
+        if (featuresSkipped > 0) {
+            console.log('⚠️  Some features skipped - will retry later via updateExistingChunks()');
+        }
 
         // NPCs
         chunk.npcs.forEach(npc => {
