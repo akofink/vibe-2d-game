@@ -1,1 +1,0 @@
-{"version":3,"file":"SpriteCreator.d.ts","sourceRoot":"","sources":["../../src/sprites/SpriteCreator.ts"],"names":[],"mappings":"AAAA,OAAO,KAAK,MAAM,MAAM,QAAQ,CAAC;AAEjC,qBAAa,aAAa;IACtB,OAAO,CAAC,KAAK,CAAe;gBAEhB,KAAK,EAAE,MAAM,CAAC,KAAK;IAIxB,gBAAgB,IAAI,IAAI;IAOxB,kBAAkB,IAAI,IAAI;IAmC1B,gBAAgB,IAAI,IAAI;IAoDxB,iBAAiB,IAAI,IAAI;IAsDzB,oBAAoB,IAAI,IAAI;CA4FtC"}

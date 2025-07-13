@@ -4,7 +4,8 @@ npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 
-# Build outputs (keep dist/ since it's served directly)
+# Build outputs
+dist/
 build/
 *.tsbuildinfo
 
