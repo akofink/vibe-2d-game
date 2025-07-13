@@ -106,13 +106,14 @@ export class GameScene extends Phaser.Scene {
         this.spriteCreator.createPlayerSprite();
         
         // Create other sprites after initial setup to prevent WebGL exhaustion
-        this.time.delayedCall(100, () => {
+        this.time.delayedCall(200, () => {
             this.spriteCreator.createNPCSprites();
             this.spriteCreator.createItemSprites(); 
             this.spriteCreator.createFeatureSprites();
             
             // Re-render existing chunks now that all textures are available
-            this.time.delayedCall(50, () => {
+            // Give more time for texture generation to complete
+            this.time.delayedCall(200, () => {
                 this.updateExistingChunks();
             });
         });
@@ -362,6 +363,32 @@ export class GameScene extends Phaser.Scene {
 
     private updateExistingChunks(): void {
         // Re-render existing chunks to add features that now have textures
+        console.log('🔄 Updating existing chunks with new textures...');
+        
+        let texturesReady = 0;
+        let texturesExpected = 0;
+        
+        // Check how many textures are actually ready
+        const expectedTextures = ['tree', 'rock', 'flower', 'cactus', 'tumbleweed', 'seashell'];
+        expectedTextures.forEach(textureName => {
+            texturesExpected++;
+            if (this.textures && this.textures.exists(textureName)) {
+                texturesReady++;
+            }
+        });
+        
+        console.log(`Textures ready: ${texturesReady}/${texturesExpected}`);
+        
+        // If not enough textures are ready, retry later
+        if (texturesReady < texturesExpected / 2) {
+            console.log('⏰ Not enough textures ready, retrying in 300ms...');
+            this.time.delayedCall(300, () => {
+                this.updateExistingChunks();
+            });
+            return;
+        }
+
+        let spritesAdded = 0;
         this.renderedChunks.forEach((container, chunkKey) => {
             const chunk = this.chunks.get(chunkKey);
             if (!chunk) return;
@@ -387,10 +414,16 @@ export class GameScene extends Phaser.Scene {
                         );
                         sprite.setScale(feature.scale);
                         container.add(sprite);
+                        spritesAdded++;
+                        console.log(`✅ Added ${feature.type} sprite at ${baseX + feature.x}, ${baseY + feature.y}`);
                     }
+                } else {
+                    console.log(`❌ Texture ${feature.type} still not available`);
                 }
             });
         });
+        
+        console.log(`🎯 Added ${spritesAdded} feature sprites to existing chunks`);
     }
 
     public update(): void {
