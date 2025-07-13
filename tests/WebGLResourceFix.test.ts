@@ -144,13 +144,19 @@ describe('Fix: WebGL Resource Exhaustion (251 sprites)', () => {
         const gameScene = new GameScene();
         gameScene.create();
         
-        // Verify center chunk (0,0) is always loaded for immediate visibility
+        // Verify center chunk (0,0) data is created (rendering is deferred for browser)
         expect(gameScene.chunks.has('0,0')).toBe(true);
         
-        console.log('\n✅ Center chunk loaded for immediate game visibility');
+        console.log('\n✅ Center chunk data loaded for immediate game visibility');
         
-        // Center chunk should have terrain
+        // In test environment, center chunk should be rendered immediately after sync sprite creation
+        // This happens because tests use createAllSpritesSync() which includes spawn chunk rendering
         const rectangleCalls = (gameScene.add.rectangle as jest.Mock).mock.calls;
+        console.log('🔍 Rectangle calls:', rectangleCalls.map(call => `(${call[0]}, ${call[1]})`));
+        
+        // Check if spawn chunk was rendered - it should be rendered after createAllSpritesSync
+        expect(gameScene.renderedChunks.has('0,0')).toBe(true);
+        
         const centerTerrainCall = rectangleCalls.find(call => 
             call[0] === 256 && call[1] === 256 // Center of chunk (0,0)
         );

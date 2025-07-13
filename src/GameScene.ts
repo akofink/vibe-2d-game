@@ -70,12 +70,12 @@ export class GameScene extends Phaser.Scene {
     public create(): void {
         console.log('🚀 GameScene.create() started');
         this.setupSystems();
-        this.createSprites();
+        this.generateInitialChunks(); // Create chunk data first
+        this.createSprites(); // Then create sprites (which will render spawn chunk in test env)
         this.setupPlayer();
         this.setupInput();
         this.setupUI();
         this.setupCamera();
-        this.generateInitialChunks();
         
         // Load surrounding chunks after initial setup
         this.time.delayedCall(100, () => {
@@ -129,6 +129,14 @@ export class GameScene extends Phaser.Scene {
             // Give more time for texture generation to complete
             this.time.delayedCall(200, () => {
                 console.log('🔄 Starting chunk update process...');
+                
+                // First render the spawn chunk if it hasn't been rendered yet
+                const spawnChunk = this.chunks.get('0,0');
+                if (spawnChunk && !this.renderedChunks.has('0,0')) {
+                    console.log('🏠 Rendering spawn chunk with textures ready');
+                    this.renderChunk(spawnChunk);
+                }
+                
                 this.updateExistingChunks();
             });
         });
@@ -140,6 +148,12 @@ export class GameScene extends Phaser.Scene {
         this.spriteCreator.createNPCSprites();
         this.spriteCreator.createItemSprites(); 
         this.spriteCreator.createFeatureSprites();
+        
+        // Render spawn chunk immediately for tests (textures available synchronously)
+        const spawnChunk = this.chunks.get('0,0');
+        if (spawnChunk && !this.renderedChunks.has('0,0')) {
+            this.renderChunk(spawnChunk);
+        }
     }
 
     private setupPlayer(): void {
@@ -191,7 +205,15 @@ export class GameScene extends Phaser.Scene {
     private generateInitialChunks(): void {
         // Progressive loading: Start with center chunk only to prevent WebGL resource exhaustion
         // Other chunks will be loaded on demand as player moves
-        this.generateChunk(0, 0);
+        
+        // IMPORTANT: Don't render the spawn chunk immediately - wait for textures
+        // Generate chunk data but defer rendering until after sprite creation
+        const chunkKey = '0,0';
+        if (!this.chunks.has(chunkKey)) {
+            const chunk = this.createChunkData(0, 0);
+            this.chunks.set(chunkKey, chunk);
+            console.log('📋 Created spawn chunk data, deferring render until textures ready');
+        }
     }
 
     private generateChunk(chunkX: number, chunkY: number): ChunkData {
