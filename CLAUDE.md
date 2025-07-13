@@ -57,6 +57,8 @@ node_modules/                 # Dependencies (generated)
 
 **IMPORTANT**: The user typically has a server already running on port 8080. Do NOT start your own development server. If you need to test and don't find the server running, ask the user to ensure the server is running instead of starting a new one.
 
+**PRE-COMMIT HOOKS**: A git pre-commit hook is now configured at `.git/hooks/pre-commit` to automatically run tests before each commit. This ensures all tests pass before changes are committed to the repository.
+
 ### Code Quality
 - **Test**: `npm run test` - Run Jest test suite
 - **Test Watch**: `npm run test:watch` - Watch mode for test development
