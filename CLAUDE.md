@@ -55,6 +55,8 @@ node_modules/                 # Dependencies (generated)
 - **Dev**: `npm run dev` - Build and serve in one command
 - **Custom Port**: `python3 -m http.server [PORT]` - Any custom port
 
+**IMPORTANT**: The user typically has a server already running on port 8080. Do NOT start your own development server. If you need to test and don't find the server running, ask the user to ensure the server is running instead of starting a new one.
+
 ### Code Quality
 - **Test**: `npm run test` - Run Jest test suite
 - **Test Watch**: `npm run test:watch` - Watch mode for test development
