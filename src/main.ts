@@ -1,6 +1,8 @@
 import * as Phaser from 'phaser';
 import { GameScene } from './GameScene.js';
 
+console.log('🎬 Game initialization starting...');
+
 const config: Phaser.Types.Core.GameConfig = {
     type: Phaser.AUTO,
     width: window.innerWidth,
@@ -20,7 +22,9 @@ const config: Phaser.Types.Core.GameConfig = {
     }
 };
 
+console.log('🎯 Creating Phaser game with config:', config);
 const game = new Phaser.Game(config);
+console.log('✅ Phaser game created:', game);
 
 // Handle window resize
 window.addEventListener('resize', () => {

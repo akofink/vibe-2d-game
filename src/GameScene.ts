@@ -68,6 +68,7 @@ export class GameScene extends Phaser.Scene {
     }
 
     public create(): void {
+        console.log('🚀 GameScene.create() started');
         this.setupSystems();
         this.createSprites();
         this.setupPlayer();
@@ -80,6 +81,7 @@ export class GameScene extends Phaser.Scene {
         this.time.delayedCall(100, () => {
             this.loadNearbyChunks();
         });
+        console.log('✅ GameScene.create() completed');
     }
 
     private setupSystems(): void {
@@ -91,13 +93,20 @@ export class GameScene extends Phaser.Scene {
     }
 
     private createSprites(): void {
+        console.log('🔧 createSprites() called');
+        
         // Check if in test environment by detecting Jest mock functions
         const isTestEnvironment = (typeof (globalThis as any).jest !== 'undefined') || 
                                  (this.time && typeof this.time.delayedCall === 'function' && 
                                   (this.time.delayedCall as any).name === 'mockConstructor');
         
+        console.log('🔍 Test environment check:', isTestEnvironment);
+        console.log('🔍 globalThis.jest:', typeof (globalThis as any).jest);
+        console.log('🔍 this.time:', !!this.time);
+        console.log('🔍 delayedCall type:', this.time ? typeof this.time.delayedCall : 'no time');
+        
         if (isTestEnvironment) {
-            // Synchronous creation for tests
+            console.log('🧪 Using synchronous sprite creation for tests');
             this.createAllSpritesSync();
             return;
         }
