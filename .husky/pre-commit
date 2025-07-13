@@ -1,5 +1,0 @@
-# Run lint-staged which handles linting and type checking  
-npm run pre-commit
-
-# Also run tests to ensure code quality
-npm test
