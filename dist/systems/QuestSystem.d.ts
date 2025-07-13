@@ -1,5 +1,5 @@
 import * as Phaser from 'phaser';
-import { QuestData, QuestType } from '../types/GameTypes';
+import { QuestData, QuestType } from '../types/GameTypes.js';
 export declare class QuestSystem {
     private scene;
     private activeQuests;

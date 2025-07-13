@@ -75,6 +75,11 @@ export class GameScene extends Phaser.Scene {
         this.setupUI();
         this.setupCamera();
         this.generateInitialChunks();
+        
+        // Load surrounding chunks after initial setup
+        this.time.delayedCall(100, () => {
+            this.loadNearbyChunks();
+        });
     }
 
     private setupSystems(): void {
@@ -86,7 +91,15 @@ export class GameScene extends Phaser.Scene {
     }
 
     private createSprites(): void {
-        this.spriteCreator.createAllSprites();
+        // Progressive sprite creation: Only create essential sprites initially
+        this.spriteCreator.createPlayerSprite();
+        
+        // Create other sprites after initial setup to prevent WebGL exhaustion
+        this.time.delayedCall(50, () => {
+            this.spriteCreator.createNPCSprites();
+            this.spriteCreator.createItemSprites(); 
+            this.spriteCreator.createFeatureSprites();
+        });
     }
 
     private setupPlayer(): void {
@@ -136,11 +149,9 @@ export class GameScene extends Phaser.Scene {
     }
 
     private generateInitialChunks(): void {
-        for (let x = -this.RENDER_DISTANCE; x <= this.RENDER_DISTANCE; x++) {
-            for (let y = -this.RENDER_DISTANCE; y <= this.RENDER_DISTANCE; y++) {
-                this.generateChunk(x, y);
-            }
-        }
+        // Progressive loading: Start with center chunk only to prevent WebGL resource exhaustion
+        // Other chunks will be loaded on demand as player moves
+        this.generateChunk(0, 0);
     }
 
     private generateChunk(chunkX: number, chunkY: number): ChunkData {

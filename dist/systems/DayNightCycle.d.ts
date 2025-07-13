@@ -1,5 +1,5 @@
 import * as Phaser from 'phaser';
-import { TimePhase } from '../types/GameTypes';
+import { TimePhase } from '../types/GameTypes.js';
 export declare class DayNightCycle {
     private scene;
     private time;

@@ -1,4 +1,4 @@
-import { QuestType } from '../types/GameTypes';
+import { QuestType } from '../types/GameTypes.js';
 export class QuestSystem {
     constructor(scene) {
         this.activeQuests = [];

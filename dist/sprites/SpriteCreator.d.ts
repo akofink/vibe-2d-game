@@ -3,9 +3,9 @@ export declare class SpriteCreator {
     private scene;
     constructor(scene: Phaser.Scene);
     createAllSprites(): void;
-    private createPlayerSprite;
-    private createNPCSprites;
-    private createItemSprites;
-    private createFeatureSprites;
+    createPlayerSprite(): void;
+    createNPCSprites(): void;
+    createItemSprites(): void;
+    createFeatureSprites(): void;
 }
 //# sourceMappingURL=SpriteCreator.d.ts.map

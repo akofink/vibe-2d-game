@@ -1,4 +1,4 @@
-import { TimePhase } from '../types/GameTypes';
+import { TimePhase } from '../types/GameTypes.js';
 export class DayNightCycle {
     constructor(scene) {
         this.time = 0; // 0-24 hour cycle

@@ -127,7 +127,7 @@ describe('GameScene', () => {
             expect(gameScene.chunks.size).toBeGreaterThan(0);
             
             // Should have center chunk plus surrounding chunks
-            const expectedChunkCount = 5 * 5; // (-2,-2) to (2,2) = 25 chunks
+            const expectedChunkCount = 1; // Center chunk only initially (progressive loading fix)
             expect(gameScene.chunks.size).toBe(expectedChunkCount);
         });
 
@@ -138,9 +138,9 @@ describe('GameScene', () => {
             // Assert - should create rectangle for each chunk's ground
             expect(gameScene.add.rectangle).toHaveBeenCalled();
             
-            // Should have called rectangle for each generated chunk (25 chunks)
+            // Should have called rectangle for each generated chunk (1 chunk initially)
             const rectangleCalls = gameScene.add.rectangle.mock.calls;
-            expect(rectangleCalls.length).toBeGreaterThanOrEqual(25);
+            expect(rectangleCalls.length).toBeGreaterThanOrEqual(1);
         });
 
         test('should assign correct biome colors to terrain', () => {
@@ -250,7 +250,7 @@ describe('Visual Rendering Integration', () => {
         // 1. Terrain rectangles should be rendered (one per chunk + UI elements)
         expect(gameScene.add.rectangle).toHaveBeenCalled();
         const rectangleCalls = gameScene.add.rectangle.mock.calls;
-        expect(rectangleCalls.length).toBeGreaterThanOrEqual(25); // 5x5 grid of chunks + UI rectangles
+        expect(rectangleCalls.length).toBeGreaterThanOrEqual(3); // Center chunk + UI rectangles
         
         // 2. Player sprite should be created
         expect(gameScene.add.sprite).toHaveBeenCalledWith(
@@ -291,7 +291,7 @@ describe('Visual Rendering Integration', () => {
 
         // Get a chunk and verify it has the right structure
         const chunks = Array.from(gameScene.chunks.values());
-        expect(chunks.length).toBe(25);
+        expect(chunks.length).toBe(1);
 
         const chunk = chunks[0];
         expect(chunk).toHaveProperty('x');

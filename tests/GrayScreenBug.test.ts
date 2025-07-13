@@ -127,11 +127,11 @@ describe('Gray Screen Bug - Test-Driven Fix', () => {
         // 3. Terrain rectangles should be created (background)
         expect(gameScene.add.rectangle).toHaveBeenCalled();
         const rectangleCalls = (gameScene.add.rectangle as jest.Mock).mock.calls;
-        expect(rectangleCalls.length).toBeGreaterThanOrEqual(25); // 5x5 chunks minimum
+        expect(rectangleCalls.length).toBeGreaterThanOrEqual(3); // Center chunk + UI elements
         
         // 4. Multiple sprites should be created (features, NPCs, items)
         const spriteCalls = (gameScene.add.sprite as jest.Mock).mock.calls;
-        expect(spriteCalls.length).toBeGreaterThan(25); // Player + features for each chunk
+        expect(spriteCalls.length).toBeGreaterThan(1); // Player + features for center chunk
         
         // 5. Camera should be properly configured to show the content
         expect(gameScene.cameras.main.startFollow).toHaveBeenCalledWith(gameScene.player);
@@ -176,14 +176,14 @@ describe('Gray Screen Bug - Test-Driven Fix', () => {
         gameScene.create();
         
         // Assert - Verify terrain generation
-        expect(gameScene.chunks.size).toBe(25); // 5x5 grid
+        expect(gameScene.chunks.size).toBe(1); // Center chunk only (progressive loading fix)
         
         // Each chunk should have terrain rectangle
         const rectangleCalls = (gameScene.add.rectangle as jest.Mock).mock.calls;
         const terrainRectangles = rectangleCalls.filter(call => 
             call[2] === 512 && call[3] === 512 // CHUNK_SIZE terrain rectangles
         );
-        expect(terrainRectangles.length).toBe(25);
+        expect(terrainRectangles.length).toBe(1);
         
         // Terrain should be positioned around player
         const centerTerrainCall = terrainRectangles.find(call => 
@@ -230,9 +230,9 @@ describe('Gray Screen Bug - Test-Driven Fix', () => {
         console.log('Evidence collected:', evidence);
         
         // All evidence should indicate the game should be visible
-        expect(evidence.chunksGenerated).toBe(25);
-        expect(evidence.spritesCreated).toBeGreaterThan(25);
-        expect(evidence.rectanglesCreated).toBeGreaterThan(25);
+        expect(evidence.chunksGenerated).toBe(1);
+        expect(evidence.spritesCreated).toBeGreaterThan(1);
+        expect(evidence.rectanglesCreated).toBeGreaterThan(1);
         expect(evidence.texturesGenerated).toBeGreaterThan(0);
         expect(evidence.playerExists).toBe(true);
         expect(evidence.cameraConfigured).toBe(true);

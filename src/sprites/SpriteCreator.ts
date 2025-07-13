@@ -14,7 +14,7 @@ export class SpriteCreator {
         this.createFeatureSprites();
     }
 
-    private createPlayerSprite(): void {
+    public createPlayerSprite(): void {
         // Create a simple humanoid figure
         const graphics = this.scene.add.graphics();
         
@@ -49,7 +49,7 @@ export class SpriteCreator {
         graphics.destroy();
     }
 
-    private createNPCSprites(): void {
+    public createNPCSprites(): void {
         interface NPCVariant {
             shirt: number;
             hair: number;
@@ -101,7 +101,7 @@ export class SpriteCreator {
         });
     }
 
-    private createItemSprites(): void {
+    public createItemSprites(): void {
         // Gem - Diamond shape
         const gemGraphics = this.scene.add.graphics();
         gemGraphics.fillStyle(0xFF1493);
@@ -155,7 +155,7 @@ export class SpriteCreator {
         starGraphics.destroy();
     }
 
-    private createFeatureSprites(): void {
+    public createFeatureSprites(): void {
         // Tree - Brown trunk with green leaves
         const treeGraphics = this.scene.add.graphics();
         // Trunk

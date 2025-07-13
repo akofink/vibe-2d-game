@@ -1,10 +1,10 @@
 import * as Phaser from 'phaser';
-import { ItemSystem, ItemType, EffectType } from './systems/ItemSystem';
-import { DayNightCycle } from './systems/DayNightCycle';
-import { QuestSystem } from './systems/QuestSystem';
-import { ProgressionSystem } from './systems/ProgressionSystem';
-import { SpriteCreator } from './sprites/SpriteCreator';
-import { BiomeType } from './types/GameTypes';
+import { ItemSystem, ItemType, EffectType } from './systems/ItemSystem.js';
+import { DayNightCycle } from './systems/DayNightCycle.js';
+import { QuestSystem } from './systems/QuestSystem.js';
+import { ProgressionSystem } from './systems/ProgressionSystem.js';
+import { SpriteCreator } from './sprites/SpriteCreator.js';
+import { BiomeType } from './types/GameTypes.js';
 export class GameScene extends Phaser.Scene {
     constructor() {
         super({ key: 'GameScene' });
@@ -34,6 +34,10 @@ export class GameScene extends Phaser.Scene {
         this.setupUI();
         this.setupCamera();
         this.generateInitialChunks();
+        // Load surrounding chunks after initial setup
+        this.time.delayedCall(100, () => {
+            this.loadNearbyChunks();
+        });
     }
     setupSystems() {
         this.itemSystem = new ItemSystem(this);
@@ -43,7 +47,14 @@ export class GameScene extends Phaser.Scene {
         this.spriteCreator = new SpriteCreator(this);
     }
     createSprites() {
-        this.spriteCreator.createAllSprites();
+        // Progressive sprite creation: Only create essential sprites initially
+        this.spriteCreator.createPlayerSprite();
+        // Create other sprites after initial setup to prevent WebGL exhaustion
+        this.time.delayedCall(50, () => {
+            this.spriteCreator.createNPCSprites();
+            this.spriteCreator.createItemSprites();
+            this.spriteCreator.createFeatureSprites();
+        });
     }
     setupPlayer() {
         this.player = this.add.sprite(this.playerState.x, this.playerState.y, 'player');
@@ -84,11 +95,9 @@ export class GameScene extends Phaser.Scene {
         this.cameras.main.setZoom(1);
     }
     generateInitialChunks() {
-        for (let x = -this.RENDER_DISTANCE; x <= this.RENDER_DISTANCE; x++) {
-            for (let y = -this.RENDER_DISTANCE; y <= this.RENDER_DISTANCE; y++) {
-                this.generateChunk(x, y);
-            }
-        }
+        // Progressive loading: Start with center chunk only to prevent WebGL resource exhaustion
+        // Other chunks will be loaded on demand as player moves
+        this.generateChunk(0, 0);
     }
     generateChunk(chunkX, chunkY) {
         const chunkKey = `${chunkX},${chunkY}`;

@@ -1,5 +1,5 @@
-import { ItemType, EffectType, RarityType } from '../types/GameTypes';
-export { ItemType, EffectType } from '../types/GameTypes';
+import { ItemType, EffectType, RarityType } from '../types/GameTypes.js';
+export { ItemType, EffectType } from '../types/GameTypes.js';
 export class ItemSystem {
     constructor(scene) {
         this.inventory = [];
